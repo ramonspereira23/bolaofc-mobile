@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: typecheck / lint / test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install deps
+        # Usa --legacy-peer-deps para aceitar o peer de react-dom/AsyncStorage
+        # (documentado na fase 05 do projeto).
+        run: npm ci --legacy-peer-deps
+
+      - name: Prepare .env (placeholder para testes)
+        run: |
+          echo "EXPO_PUBLIC_PALPITEIROS_API_BASE=https://ci.placeholder.invalid" > .env
+          echo "EXPO_PUBLIC_USE_MOCK_AUTH=true" >> .env
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Tests
+        run: npm test -- --watchAll=false --ci
