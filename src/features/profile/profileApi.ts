@@ -19,7 +19,7 @@ import type {
 } from './types';
 import { fetchAuthenticatedUser } from '../../auth/meApi';
 import type { AuthUser } from '../../auth/types';
-import { ApiError, apiClient } from '../../lib/api';
+import { ApiError, apiClient, getApiErrorMessage } from '../../lib/api';
 import { env } from '../../lib/env';
 
 // ---------------------------------------------------------------------------
@@ -30,20 +30,34 @@ async function updateProfileReal(input: UpdateProfileInput): Promise<ProfileUser
   const name = input.name?.trim();
   const phone = input.phone?.replace(/\D/g, '').trim() || undefined;
   const cpf = input.cpf?.replace(/\D/g, '').trim() || undefined;
-  const response = await apiClient.patchJson<ProfileUser | { success?: boolean }>('/api/me', {
-    body: {
-      ...(name ? { name } : {}),
-      ...(input.avatarPreset !== undefined ? { avatarPreset: input.avatarPreset } : {}),
-      ...(phone ? { phone } : {}),
-      ...(cpf ? { cpf } : {}),
-    },
-  });
-  if ('id' in response) {
-    return response;
+  try {
+    const response = await apiClient.patchJson<ProfileUser | { success?: boolean }>('/api/me', {
+      body: {
+        ...(name ? { name } : {}),
+        ...(input.avatarPreset !== undefined ? { avatarPreset: input.avatarPreset } : {}),
+        ...(phone ? { phone } : {}),
+        ...(cpf ? { cpf } : {}),
+      },
+    });
+    if ('id' in response) {
+      return response;
+    }
+    // Quando o backend responde `{ success: true }` em vez do usuário, caímos
+    // na fonte única de verdade (`GET /api/me`) para refletir o estado real.
+    return fetchAuthenticatedUser();
+  } catch (err) {
+    // O backend pode recusar o PATCH com "nenhum campo para atualizar" quando
+    // os dados já estão salvos (ex.: sessão desatualizada). Nesse caso tratamos
+    // como sucesso e buscamos o perfil atual para sincronizar a sessão.
+    if (
+      err instanceof ApiError &&
+      err.kind === 'client' &&
+      /nenhum campo|no field|nothing to update/i.test(getApiErrorMessage(err))
+    ) {
+      return fetchAuthenticatedUser();
+    }
+    throw err;
   }
-  // Quando o backend responde `{ success: true }` em vez do usuário, caímos
-  // na fonte única de verdade (`GET /api/me`) para refletir o estado real.
-  return fetchAuthenticatedUser();
 }
 
 async function changePasswordReal(input: ChangePasswordInput): Promise<void> {

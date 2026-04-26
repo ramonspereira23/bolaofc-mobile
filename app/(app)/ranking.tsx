@@ -363,6 +363,7 @@ const styles = StyleSheet.create({
     backgroundColor: appDs.primary,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xs,
+    zIndex: 2,
   },
   heroRow: {
     flexDirection: 'row',
@@ -383,6 +384,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs,
     backgroundColor: H.bg,
+    zIndex: 2,
   },
   rankingScreenTitle: {
     fontSize: 26,

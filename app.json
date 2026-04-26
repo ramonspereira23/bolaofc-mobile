@@ -42,7 +42,7 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.exemplo.palpiteiros",
-      "versionCode": 10,
+      "versionCode": 11,
       "permissions": [
         "INTERNET"
       ],
